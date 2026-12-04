@@ -335,7 +335,7 @@ function qcf_form_settings(  $id  ) {
         }
         update_option( 'qcf_settings' . $id, $qcf );
         if ( $id ) {
-            qcf_admin_notice( esc_html__( 'The form settings for', 'quick-contact-form' ) . ' ' . $id . ' ' . esc_html__( 'have been updated.', 'quick-contact-form' ) );
+            qcf_admin_notice( esc_html__( 'The form settings for', 'quick-contact-form' ) . ' ' . esc_html( $id ) . ' ' . esc_html__( 'have been updated.', 'quick-contact-form' ) );
         } else {
             qcf_admin_notice( esc_html__( 'The default form settings have been updated.', 'quick-contact-form' ) );
         }
@@ -343,7 +343,7 @@ function qcf_form_settings(  $id  ) {
     if ( isset( $_POST['Reset'] ) && check_admin_referer( "save_qcf" ) ) {
         delete_option( 'qcf_settings' . $id );
         if ( $id ) {
-            qcf_admin_notice( esc_html__( 'The form settings for', 'quick-contact-form' ) . ' ' . $id . ' ' . esc_html__( 'have been reset.', 'quick-contact-form' ) );
+            qcf_admin_notice( esc_html__( 'The form settings for', 'quick-contact-form' ) . ' ' . esc_html( $id ) . ' ' . esc_html__( 'have been reset.', 'quick-contact-form' ) );
         } else {
             qcf_admin_notice( esc_html__( 'The default form settings have been reset.', 'quick-contact-form' ) );
         }
@@ -364,7 +364,7 @@ function qcf_form_settings(  $id  ) {
     $content .= qcf_head_css();
     $content .= '<div class="qcf-settings"><div class="qcf-options">';
     if ( $id ) {
-        $content .= '<h2 style="color:#B52C00">Form settings for ' . $id . '</h2>';
+        $content .= '<h2 style="color:#B52C00">Form settings for ' . esc_html( $id ) . '</h2>';
     } else {
         $content .= '<h2 style="color:#B52C00">Default form settings</h2>';
     }
@@ -985,7 +985,7 @@ function qcf_reply_page(  $id  ) {
     $content = qcf_head_css();
     $content .= '<div class="qcf-settings"><div class="qcf-options">';
     if ( $id ) {
-        $content .= '<h2 style="color:#B52C00">Send options for ' . $id . '</h2>';
+        $content .= '<h2 style="color:#B52C00">Send options for ' . esc_html( $id ) . '</h2>';
     } else {
         $content .= '<h2 style="color:#B52C00">Default form send options</h2>';
     }
@@ -1144,7 +1144,7 @@ function qcf_error_page(  $id  ) {
     $content = qcf_head_css();
     $content .= '<div class="qcf-settings"><div class="qcf-options">';
     if ( $id ) {
-        $content .= '<h2 style="color:#B52C00">Error messages for ' . $id . '</h2>';
+        $content .= '<h2 style="color:#B52C00">Error messages for ' . esc_html( $id ) . '</h2>';
     } else {
         $content .= '<h2 style="color:#B52C00">Default form error messages</h2>';
     }
@@ -1336,7 +1336,7 @@ function qcf_autoresponce_page(  $id  ) {
     $content = qcf_head_css();
     $content .= '<div class="qcf-settings"><div class="qcf-options" style="width:90%;">';
     if ( $id ) {
-        $content .= '<h2 style="color:#B52C00">Autoresponse settings for ' . $id . '</h2>';
+        $content .= '<h2 style="color:#B52C00">Autoresponse settings for ' . esc_html( $id ) . '</h2>';
     } else {
         $content .= '<h2 style="color:#B52C00">Default form autoresponse settings</h2>';
     }
@@ -1410,7 +1410,7 @@ function qcf_delete_things(  $id  ) {
 
 function qcf_admin_notice(  $message = '', $class = "updated"  ) {
     if ( !empty( $message ) ) {
-        echo '<div class="' . $class . '"><p>' . $message . '</p></div>';
+        echo '<div class="' . esc_attr( $class ) . '"><p>' . $message . '</p></div>';
     }
 }
 
@@ -1435,18 +1435,34 @@ function qcf_change_form(  $qcf_setup  ) {
             $content .= '<input type="radio" name="current" value="' . esc_attr( $item ) . '" ' . esc_attr( $checked ) . ' />' . esc_html( $formname ) . ' ';
         }
         $content .= '<input type="hidden" name="alternative" value = "' . esc_attr( $qcf_setup['alternative'] ) . '" />
-        &nbsp;&nbsp;
-        <input type="submit" name="Select" class="qcf-button" value="Change Form" /></form>';
+        &nbsp;&nbsp;'
+        . wp_nonce_field( 'save_qcf', '_wpnonce', true, false )
+        . '<input type="submit" name="Select" class="qcf-button" value="Change Form" /></form>';
     }
     return $content;
 }
 
 function qcf_change_form_update() {
-    if ( isset( $_POST['Select'] ) ) {
-        $qcf_setup['current'] = sanitize_text_field( $_POST['current'] );
-        $qcf_setup['alternative'] = sanitize_text_field( $_POST['alternative'] );
-        update_option( 'qcf_setup', $qcf_setup );
+    if ( ! isset( $_POST['Select'] ) ) {
+        return;
     }
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+    check_admin_referer( 'save_qcf' );
+
+    $qcf_setup = qcf_get_stored_setup();
+    $qcf_setup['current'] = preg_replace( '/[^A-Za-z]/', '', wp_unslash( $_POST['current'] ?? '' ) );
+
+    $sanitized_alternatives = array();
+    if ( isset( $_POST['alternative'] ) ) {
+        foreach ( explode( ',', wp_unslash( $_POST['alternative'] ) ) as $alternative_id ) {
+            $sanitized_alternatives[] = preg_replace( '/[^A-Za-z]/', '', $alternative_id );
+        }
+    }
+    $qcf_setup['alternative'] = implode( ',', $sanitized_alternatives );
+
+    update_option( 'qcf_setup', $qcf_setup );
 }
 
 function qcf_generate_csv() {

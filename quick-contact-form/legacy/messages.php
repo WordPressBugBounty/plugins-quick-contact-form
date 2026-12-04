@@ -315,7 +315,7 @@ function qcf_show_messages(  $id  ) {
         $qcf,
         $showthismany
     );
-    $dashboard .= '<p><input type="hidden" name="formname" value = "' . $id . '" />';
+    $dashboard .= '<p><input type="hidden" name="formname" value = "' . esc_attr( $id ) . '" />';
     $dashboard .= qcf_message_list_action_buttons(
         $sendtoemail,
         $id,
@@ -334,9 +334,14 @@ function qcf_message_list_action_buttons(
     $title,
     $messageoptions
 ) {
-    $dashboard = '<p>Send to this email address: <input type="text" name="sendtoemail" value="' . $sendtoemail . '">&nbsp;
+    $confirm_message = sprintf(
+        /* translators: %s: form name */
+        __( 'Are you sure you want to delete ALL the messages for %s?', 'quick-contact-form' ),
+        $title
+    );
+    $dashboard = '<p>Send to this email address: <input type="text" name="sendtoemail" value="' . esc_attr( $sendtoemail ) . '">&nbsp;
     <input type="submit" name="qcf_emaillist" class="qcf-button" value="Email List" />
-    <input type="submit" name="qcf_reset_message' . $id . '" class="qcf-button" value="Delete ALL Messages" onclick="return window.confirm( \'Are you sure you want to delete ALL the messages for ' . $title . '?\' );"/>
+    <input type="submit" name="qcf_reset_message' . esc_attr( $id ) . '" class="qcf-button" value="Delete ALL Messages" onclick="return window.confirm( \'' . esc_js( $confirm_message ) . '\' );"/>
     <input type="submit" name="qcf_delete_selected" class="qcf-button" value="Delete Selected" onclick="return window.confirm( \'Are you sure you want to delete the selected messages?\' );"/>';
     $dashboard .= '<input type="submit" name="download_csv" class="qcf-button" value="Export to CSV" />';
     if ( 'notspam' == $messageoptions['messagetype'] ) {

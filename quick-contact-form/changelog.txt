@@ -1,3 +1,19 @@
+= 8.2.8 =
+* Fixed CSRF/stored XSS via form switcher and Messages admin output (DNW-3)
+* Tested upto WordPress version 7.1.5
+
+= 8.2.7 =
+* Enhanced Security
+
+= 8.2.6 =
+* Enhanced Security
+
+= 8.2.5 =
+* Removed Admin Notice
+
+= 8.2.4 =
+* Added Recommendation
+
 = 8.2.3 =
 * Changed plugin ownership
 
